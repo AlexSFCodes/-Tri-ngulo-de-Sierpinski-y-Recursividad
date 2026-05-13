@@ -1,16 +1,12 @@
 import javax.swing.*;
 import java.awt.*;
+import java.util.Random;
 
 public class Main extends JFrame {
 
     private int nivel = 4;
     private int contadorLlamadas = 0;
-
-    private static final Color[] COLORES = {
-            new Color(0xFF6B6B), new Color(0xFF9F43), new Color(0xF9CA24),
-            new Color(0x6AB04C), new Color(0x22A6B3), new Color(0x686DE0),
-            new Color(0xBE2EDD),
-    };
+    private final Random random = new Random();
 
     private final JPanel canvas = new JPanel() {
         @Override
@@ -23,25 +19,34 @@ public class Main extends JFrame {
             int w = getWidth()  - 2 * margen;
             int h = getHeight() - 2 * margen;
             int ax = margen + w / 2, ay = margen;
-            int bx = margen,          by = margen + h;
-            int cx = margen + w,      cy = margen + h;
+            int bx = margen,         by = margen + h;
+            int cx = margen + w,     cy = margen + h;
             contadorLlamadas = 0;
             dibujarSierpinski(g2, ax, ay, bx, by, cx, cy, nivel);
             g2.setColor(new Color(200, 200, 200));
             g2.setFont(new Font("Monospaced", Font.PLAIN, 12));
             g2.drawString("Nivel: " + nivel +
-                    "  |  Llamadas recursivas: " + contadorLlamadas, 10, 15);
+                    "  |  Llamadas recursivas: " + contadorLlamadas +
+                    "  |  Triangulos: " + (int) Math.pow(3, nivel), 10, 15);
         }
     };
+
+    /** Genera un color aleatorio con saturacion y brillo agradables. */
+    private Color colorAleatorio() {
+        float hue        = random.nextFloat();
+        float saturation = 0.55f + random.nextFloat() * 0.35f;
+        float brightness = 0.55f + random.nextFloat() * 0.30f;
+        return Color.getHSBColor(hue, saturation, brightness);
+    }
 
     /**
      * Dibuja el Triangulo de Sierpinski de forma recursiva.
      *
-     * @param g  contexto grafico
-     * @param ax, ay  vertice A (cima)
-     * @param bx, by  vertice B (inferior izquierdo)
-     * @param cx, cy  vertice C (inferior derecho)
-     * @param n  nivel de recursion actual (0 = caso base)
+     * @param g        contexto grafico
+     * @param ax, ay   vertice A (cima)
+     * @param bx, by   vertice B (inferior izquierdo)
+     * @param cx, cy   vertice C (inferior derecho)
+     * @param n        nivel de recursion actual (0 = caso base)
      */
     private void dibujarSierpinski(Graphics2D g,
                                    int ax, int ay,
@@ -51,14 +56,13 @@ public class Main extends JFrame {
         contadorLlamadas++;
 
         // ── CASO BASE ────────────────────────────────────────────────────────
-        // Cuando n == 0 no hay mas subdivisiones: dibujamos el triangulo solido.
+        // n == 0: no hay mas subdivision, se dibuja el triangulo con color al azar.
         if (n == 0) {
             int[] xs = {ax, bx, cx};
             int[] ys = {ay, by, cy};
-            // Color varia segun la profundidad n actual (no el nivel global)
-            g.setColor(COLORES[n % COLORES.length]);
+            g.setColor(colorAleatorio());
             g.fillPolygon(xs, ys, 3);
-            g.setColor(Color.BLACK);
+            g.setColor(new Color(0, 0, 0, 80));
             g.drawPolygon(xs, ys, 3);
             return;
         }
@@ -69,13 +73,10 @@ public class Main extends JFrame {
         int mbcX = (bx + cx) / 2, mbcY = (by + cy) / 2;   // medio BC
         int macX = (ax + cx) / 2, macY = (ay + cy) / 2;   // medio AC
 
-        // 2. Color del nivel actual (varia con n para colorear por profundidad)
-        g.setColor(COLORES[n % COLORES.length]);
-
-        // 3. Tres llamadas recursivas, cada una con nivel - 1
-        dibujarSierpinski(g, ax,   ay,   mabX, mabY, macX, macY, n - 1); // sub-triángulo superior
-        dibujarSierpinski(g, mabX, mabY, bx,   by,   mbcX, mbcY, n - 1); // sub-triángulo inferior izq.
-        dibujarSierpinski(g, macX, macY, mbcX, mbcY, cx,   cy,   n - 1); // sub-triángulo inferior der.
+        // 2. Tres llamadas recursivas con nivel - 1
+        dibujarSierpinski(g, ax,   ay,   mabX, mabY, macX, macY, n - 1);
+        dibujarSierpinski(g, mabX, mabY, bx,   by,   mbcX, mbcY, n - 1);
+        dibujarSierpinski(g, macX, macY, mbcX, mbcY, cx,   cy,   n - 1);
     }
 
     public Main() {
@@ -108,6 +109,12 @@ public class Main extends JFrame {
         btnAplicar.setForeground(Color.WHITE);
         btnAplicar.setFocusPainted(false);
 
+        JButton btnColores = new JButton("Nuevos colores");
+        btnColores.setFont(new Font("Monospaced", Font.BOLD, 13));
+        btnColores.setBackground(new Color(190, 46, 221));
+        btnColores.setForeground(Color.WHITE);
+        btnColores.setFocusPainted(false);
+
         JLabel lblEscribe = new JLabel("  o escribe:");
         lblEscribe.setForeground(new Color(180, 180, 180));
 
@@ -130,6 +137,8 @@ public class Main extends JFrame {
             }
         });
 
+        btnColores.addActionListener(e -> canvas.repaint());
+
         txtNivel.addActionListener(e -> btnAplicar.doClick());
 
         controles.add(lbl);
@@ -137,6 +146,7 @@ public class Main extends JFrame {
         controles.add(lblEscribe);
         controles.add(txtNivel);
         controles.add(btnAplicar);
+        controles.add(btnColores);
 
         add(controles, BorderLayout.SOUTH);
         pack();
