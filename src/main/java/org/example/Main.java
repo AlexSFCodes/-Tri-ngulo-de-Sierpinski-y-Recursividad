@@ -29,10 +29,20 @@ public class Main extends JFrame {
             dibujarSierpinski(g2, ax, ay, bx, by, cx, cy, nivel);
             g2.setColor(new Color(200, 200, 200));
             g2.setFont(new Font("Monospaced", Font.PLAIN, 12));
-            g2.drawString("Llamadas recursivas: " + contadorLlamadas, 10, 15);
+            g2.drawString("Nivel: " + nivel +
+                    "  |  Llamadas recursivas: " + contadorLlamadas, 10, 15);
         }
     };
 
+    /**
+     * Dibuja el Triangulo de Sierpinski de forma recursiva.
+     *
+     * @param g  contexto grafico
+     * @param ax, ay  vertice A (cima)
+     * @param bx, by  vertice B (inferior izquierdo)
+     * @param cx, cy  vertice C (inferior derecho)
+     * @param n  nivel de recursion actual (0 = caso base)
+     */
     private void dibujarSierpinski(Graphics2D g,
                                    int ax, int ay,
                                    int bx, int by,
@@ -40,30 +50,36 @@ public class Main extends JFrame {
                                    int n) {
         contadorLlamadas++;
 
-        // CASO BASE
+        // ── CASO BASE ────────────────────────────────────────────────────────
+        // Cuando n == 0 no hay mas subdivisiones: dibujamos el triangulo solido.
         if (n == 0) {
             int[] xs = {ax, bx, cx};
             int[] ys = {ay, by, cy};
-            g.setColor(COLORES[nivel % COLORES.length]);
+            // Color varia segun la profundidad n actual (no el nivel global)
+            g.setColor(COLORES[n % COLORES.length]);
             g.fillPolygon(xs, ys, 3);
             g.setColor(Color.BLACK);
             g.drawPolygon(xs, ys, 3);
             return;
         }
 
-        // CASO RECURSIVO — calcular puntos medios
-        int mabX = (ax + bx) / 2, mabY = (ay + by) / 2;
-        int mbcX = (bx + cx) / 2, mbcY = (by + cy) / 2;
-        int macX = (ax + cx) / 2, macY = (ay + cy) / 2;
+        // ── CASO RECURSIVO ───────────────────────────────────────────────────
+        // 1. Calcular los puntos medios de cada lado.
+        int mabX = (ax + bx) / 2, mabY = (ay + by) / 2;   // medio AB
+        int mbcX = (bx + cx) / 2, mbcY = (by + cy) / 2;   // medio BC
+        int macX = (ax + cx) / 2, macY = (ay + cy) / 2;   // medio AC
 
-        // Tres llamadas recursivas con nivel - 1
-        dibujarSierpinski(g, ax,   ay,   mabX, mabY, macX, macY, n - 1);
-        dibujarSierpinski(g, mabX, mabY, bx,   by,   mbcX, mbcY, n - 1);
-        dibujarSierpinski(g, macX, macY, mbcX, mbcY, cx,   cy,   n - 1);
+        // 2. Color del nivel actual (varia con n para colorear por profundidad)
+        g.setColor(COLORES[n % COLORES.length]);
+
+        // 3. Tres llamadas recursivas, cada una con nivel - 1
+        dibujarSierpinski(g, ax,   ay,   mabX, mabY, macX, macY, n - 1); // sub-triángulo superior
+        dibujarSierpinski(g, mabX, mabY, bx,   by,   mbcX, mbcY, n - 1); // sub-triángulo inferior izq.
+        dibujarSierpinski(g, macX, macY, mbcX, mbcY, cx,   cy,   n - 1); // sub-triángulo inferior der.
     }
 
     public Main() {
-        setTitle("Triángulo de Sierpinski");
+        setTitle("Triangulo de Sierpinski");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
 
@@ -110,7 +126,7 @@ public class Main extends JFrame {
                 canvas.repaint();
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(this,
-                        "Ingresa un número entre 0 y 10", "Error", JOptionPane.ERROR_MESSAGE);
+                        "Ingresa un numero entre 0 y 10", "Error", JOptionPane.ERROR_MESSAGE);
             }
         });
 
